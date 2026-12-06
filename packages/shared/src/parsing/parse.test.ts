@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { describe, it } from 'node:test';
 import { parseSessionJsonl } from './parse.ts';
 
-const fixturePath = new URL('../../../../fixtures/session-complete.jsonl', import.meta.url);
+const fixturePath = new URL('../../../../fixtures/session-01-complete.jsonl', import.meta.url);
 const fixture = readFileSync(fixturePath, 'utf8');
 
 describe('parseSessionJsonl', () => {
@@ -14,14 +14,15 @@ describe('parseSessionJsonl', () => {
 
     assert.equal(result.session.header.participant_code, 'P01');
     assert.equal(result.session.header.phase, 'single');
-    assert.equal(result.session.events.length, 48);
+    assert.equal(result.session.events.length, 74);
     assert.equal(result.invalidEvents.length, 0);
     assert.equal(result.warnings.length, 0);
-    assert.equal(result.session.close?.total_events, 48);
+    assert.equal(result.session.close?.total_events, 74);
     assert.deepEqual(result.session.close?.scenes_completed, [
       'vital_signs',
       'x_ray',
       'results_delivery',
+      'medication',
     ]);
   });
 
@@ -30,7 +31,7 @@ describe('parseSessionJsonl', () => {
     assert.equal(result.ok, true);
     if (!result.ok) return;
     const ids = result.session.events.map((e) => e.event_id);
-    assert.deepEqual(ids, Array.from({ length: 48 }, (_, i) => i + 1));
+    assert.deepEqual(ids, Array.from({ length: 74 }, (_, i) => i + 1));
   });
 
   it('rejects a file without a header', () => {

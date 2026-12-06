@@ -8,7 +8,16 @@ import {
 } from './indicators/x-ray.ts';
 import { comprehension, correspondence, explanation, inconclusive, textValidation } from './indicators/results.ts';
 import {
+  dosePreparation,
+  kardexRecord,
+  preparationSequence,
+  prescriptionCheck,
+  supplyManagement,
+  timePressure,
+} from './indicators/medication.ts';
+import {
   eventsForProcedure,
+  notEvaluable,
   type ComputedMetric,
   type IndicatorDefinition,
   type IndicatorResult,
@@ -19,7 +28,7 @@ import {
 } from './types.ts';
 
 /**
- * The thirteen indicators of the thesis, in their documented order.
+ * The nineteen indicators of the thesis, in their documented order.
  *
  * One entry per indicator, three metrics each. An indicator that is not in the
  * thesis metric tables does not belong in this list.
@@ -41,6 +50,13 @@ export const INDICATORS: readonly IndicatorDefinition[] = [
   explanation,
   comprehension,
   inconclusive,
+  // Table 4 · Medication
+  prescriptionCheck,
+  preparationSequence,
+  supplyManagement,
+  dosePreparation,
+  kardexRecord,
+  timePressure,
 ];
 
 export interface EvaluateOptions {
@@ -79,6 +95,33 @@ export function evaluateSession({ session, config, caseCriteria }: EvaluateOptio
 
   for (const definition of INDICATORS) {
     const events = eventsForProcedure(sessionEvents, definition.procedure);
+
+    // No events for the procedure means the scene was never played, or the
+    // viewer does not emit it yet. Reporting zeros there would read as failure,
+    // so every slot says it has no data and the dashboard shows `not_evaluable`.
+    if (events.length === 0) {
+      const metrics: ComputedMetric[] = [];
+      for (const slot of SLOTS) {
+        const name = definition.names[slot];
+        if (!name) continue;
+        metrics.push({
+          indicator: definition.id,
+          slot,
+          name,
+          value: notEvaluable('procedure has no events'),
+        });
+      }
+      notEvaluableCount += metrics.length;
+      results.push({
+        indicator: definition.id,
+        scene: definition.scene,
+        procedure: definition.procedure,
+        metrics,
+        complete: false,
+      });
+      continue;
+    }
+
     const produced = definition.evaluate({ events, sessionEvents, config, caseId, caseCriteria });
     const metrics: ComputedMetric[] = [];
 

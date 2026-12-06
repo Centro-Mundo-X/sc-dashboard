@@ -1,10 +1,15 @@
 /** Contract enumerations. Values travel over the wire, so they are English. */
 
 /**
- * The three scenes of the experience, per the VR specification. The lobby and
- * the final report are UI, not scenes; events that happen there use `outside`.
+ * The scenes of the experience, per the VR specification and the thesis metric
+ * tables. The lobby and the final report are UI, not scenes; events that happen
+ * there use `outside`.
+ *
+ * `medication` is the fourth scene (thesis table "Escena de Medicamentos"). It
+ * ships before the viewer emits its events, so its metrics report
+ * `not_evaluable` until the scene exists on the headset.
  */
-export const SCENES = ['vital_signs', 'x_ray', 'results_delivery'] as const;
+export const SCENES = ['vital_signs', 'x_ray', 'results_delivery', 'medication'] as const;
 export type Scene = (typeof SCENES)[number];
 
 /** Every valid value of `scene`, including events outside a clinical scene. */
@@ -27,6 +32,12 @@ export const PROCEDURES = [
   'inconclusive',
   'explanation',
   'comprehension',
+  'prescription_check',
+  'preparation_sequence',
+  'supply_management',
+  'dose_preparation',
+  'kardex_record',
+  'time_pressure',
 ] as const;
 export type Procedure = (typeof PROCEDURES)[number];
 

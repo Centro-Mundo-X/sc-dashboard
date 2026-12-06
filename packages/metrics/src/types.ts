@@ -55,6 +55,10 @@ export type CaseCriteriaValues = {
   correct_cuff?: string;
   requested_study?: string;
   scene3_phrases?: Array<{ id: number; text: string; supported: boolean }>;
+  /** Prescription for the medication scene: drug, dose and route. */
+  medication_key?: { medication: string; dose: number; route: string };
+  /** Supplies the case accepts as a valid substitute when one is missing. */
+  valid_supplies?: string[];
 };
 
 export interface IndicatorDefinition {
