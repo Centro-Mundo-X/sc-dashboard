@@ -5,9 +5,9 @@ metadata:
 spec:
   containers:
     - name: app
-      # Demo image: it seeds a sample user and session on first start.
+      # Demo image: it seeds a sample user and six sample sessions on first start.
       # Change the tag to move to a release image.
-      image: ghcr.io/centro-mundo-x/sc-dashboard:v0.1.0-demo-20261108
+      image: ghcr.io/centro-mundo-x/sc-dashboard:v0.1.0-demo-20261206
       env:
         - name: DATABASE_PATH
           value: "/app/data/data.sqlite"
