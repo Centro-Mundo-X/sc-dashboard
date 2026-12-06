@@ -9,7 +9,7 @@ const dir = mkdtempSync(join(tmpdir(), 'sc-api-'));
 const dbPath = join(dir, 'api.sqlite');
 const migrationsFolder = new URL('../../../packages/db/migrations', import.meta.url).pathname;
 const fixture = readFileSync(
-  new URL('../../../fixtures/session-complete.jsonl', import.meta.url),
+  new URL('../../../fixtures/session-01-complete.jsonl', import.meta.url),
   'utf8',
 );
 
@@ -67,7 +67,7 @@ describe('POST /api/sessions/ingest', () => {
     const body = response.json();
     assert.equal(body.status, 'accepted');
     assert.equal(body.duplicate, false);
-    assert.equal(body.events_received, 48);
+    assert.equal(body.events_received, 74);
   });
 
   it('is idempotent on replay', async () => {

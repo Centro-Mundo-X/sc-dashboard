@@ -1,11 +1,12 @@
 /**
- * Prepares a local database: migrates, seeds the study config, creates a
- * dashboard user and ingests the sample session.
+ * Prepares a local database: migrates, seeds the study config and the case
+ * catalog, creates a dashboard user and ingests every sample session in
+ * `fixtures/`.
  *
  * Usage:
  *   pnpm seed
  */
-import { mkdirSync, readFileSync } from 'node:fs';
+import { mkdirSync, readdirSync, readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { loadStudyConfig } from '@sc/db';
 import { ingestSession } from '../services/ingest.ts';
@@ -35,18 +36,26 @@ try {
   console.log(`User ${username} already existed.`);
 }
 
-const text = readFileSync(resolve('fixtures/session-complete.jsonl'), 'utf8');
+// Sample sessions. They cover the states the dashboard has to render: a full
+// run, an abandoned one, a case with missing criteria, a poor performance, a
+// single-scene run and one with events the contract rejects.
 const config = loadStudyConfig(db);
-const result = ingestSession(db, text, config.values, config.version, config.approved);
+const fixtureDir = resolve('fixtures');
+const fixtureFiles = readdirSync(fixtureDir)
+  .filter((name) => /^session-.*\.jsonl$/.test(name))
+  .sort();
 
-if (result.status === 'accepted') {
-  console.log(
-    result.duplicate
-      ? 'Sample session was already loaded.'
-      : `Sample session loaded (${result.eventsReceived} events).`,
-  );
-} else {
-  console.log(`Could not load the sample session: ${result.error}`);
+for (const name of fixtureFiles) {
+  const text = readFileSync(resolve(fixtureDir, name), 'utf8');
+  const result = ingestSession(db, text, config.values, config.version, config.approved);
+
+  if (result.status !== 'accepted') {
+    console.log(`${name}: could not be loaded (${result.error})`);
+  } else if (result.duplicate) {
+    console.log(`${name}: already loaded.`);
+  } else {
+    console.log(`${name}: loaded (${result.eventsReceived} events).`);
+  }
 }
 
 await app.close();

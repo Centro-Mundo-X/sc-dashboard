@@ -10,7 +10,7 @@ const dir = mkdtempSync(join(tmpdir(), 'sc-auth-'));
 const dbPath = join(dir, 'auth.sqlite');
 const migrationsFolder = new URL('../../../packages/db/migrations', import.meta.url).pathname;
 const fixture = readFileSync(
-  new URL('../../../fixtures/session-complete.jsonl', import.meta.url),
+  new URL('../../../fixtures/session-01-complete.jsonl', import.meta.url),
   'utf8',
 );
 
@@ -119,7 +119,9 @@ describe('recalculate', () => {
     assert.equal(response.statusCode, 200);
     const body = response.json();
     assert.equal(body.sessionId, 1);
-    assert.ok(body.metricsWritten > 0);
+    // 19 indicators x 3 metrics.
+    assert.equal(body.metricsWritten, 57);
+    // The fixture plays all four scenes, so every metric has data.
     assert.equal(body.notEvaluable, 0);
   });
 

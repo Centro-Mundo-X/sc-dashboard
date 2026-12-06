@@ -46,6 +46,27 @@ export const STUDY_CONFIG_SEED: readonly StudyConfigSeed[] = [
     value: ['drawer', 'cuff'],
     description: 'Comprobaciones exigidas antes de medir la presión arterial.',
   },
+  {
+    key: 'med_required_checks',
+    value: ['patient', 'medication', 'dose', 'route', 'time'],
+    description: '«Correctos» de enfermería exigidos antes de administrar un medicamento.',
+  },
+  {
+    key: 'dose_tolerance',
+    value: 0,
+    description:
+      'Margen absoluto aceptado entre la dosis cargada y la prescrita. Cero exige coincidencia exacta.',
+  },
+  {
+    key: 'prep_sequence',
+    value: ['supplies', 'expiry', 'draw'],
+    description: 'Orden crítico de la secuencia de preparación del medicamento.',
+  },
+  {
+    key: 'kardex_required_fields',
+    value: ['time', 'dose', 'route', 'observations'],
+    description: 'Campos del Kárdex que el caso espera encontrar completos.',
+  },
 ];
 
 /**
@@ -68,6 +89,8 @@ export const CASE_SEED: readonly CaseSeed[] = [
         { id: 2, text: 'El estudio confirma el diagnóstico definitivo.', supported: false },
         { id: 3, text: 'El informe es preliminar.', supported: true },
       ],
+      medication_key: { medication: 'ceftriaxone', dose: 2, route: 'iv' },
+      valid_supplies: ['syringe_10ml', 'needle_21g'],
     },
   },
   {
@@ -77,6 +100,14 @@ export const CASE_SEED: readonly CaseSeed[] = [
       vitals_key: { respiratory_rate: 20, blood_pressure: '150/95', pulse: 88 },
       correct_cuff: 'large_adult',
       requested_study: 'chest_lateral',
+    },
+  },
+  {
+    id: 'case-03-medication',
+    label: 'Administración de medicamento',
+    criteria: {
+      medication_key: { medication: 'ceftriaxone', dose: 2, route: 'iv' },
+      valid_supplies: ['syringe_10ml', 'needle_21g'],
     },
   },
 ];

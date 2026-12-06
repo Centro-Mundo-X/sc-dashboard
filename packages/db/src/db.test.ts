@@ -48,9 +48,9 @@ describe('study config', () => {
     const snapshot = loadStudyConfig(db);
 
     // Only params that apply to every case live here; case values are on the case.
-    assert.equal(Object.keys(snapshot.values).length, 4);
+    assert.equal(Object.keys(snapshot.values).length, 8);
     assert.equal(snapshot.approved, false);
-    assert.equal(snapshot.pendingKeys.length, 4);
+    assert.equal(snapshot.pendingKeys.length, 8);
     assert.equal(snapshot.values['min_gaze_ms'], 3000);
   });
 
@@ -60,7 +60,7 @@ describe('study config', () => {
     seedStudyConfig(db);
 
     const rows = db.select().from(studyConfig).all();
-    assert.equal(rows.length, 4);
+    assert.equal(rows.length, 8);
     assert.equal(rows.find((r) => r.key === 'min_gaze_ms')?.approved, true);
   });
 
@@ -96,7 +96,7 @@ describe('cases', () => {
   it('seeds the case catalog', () => {
     const db = migratedDb();
     const all = listCases(db);
-    assert.equal(all.length, 2);
+    assert.equal(all.length, 3);
     assert.equal(all[0]?.id, 'case-01-chest-pain');
     assert.equal(all[0]?.label, 'Dolor torácico');
   });
