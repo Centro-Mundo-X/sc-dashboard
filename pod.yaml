@@ -46,8 +46,6 @@ spec:
       ports:
         - containerPort: 8080
           hostPort: 3000
-      # podman falls back to curl for httpGet probes, and this image has no
-      # curl. Node is already there, so the check runs with it instead.
       livenessProbe:
         exec:
           command:
