@@ -106,17 +106,21 @@ si más adelante hay pretest y postest tampoco hace falta migrar.
 
 ### 4.2 `scene`
 
-La experiencia tiene tres escenas. El lobby y el reporte final son pantallas, no escenas.
+La experiencia tiene cuatro escenas. El lobby y el reporte final son pantallas, no escenas.
 
 | Valor | Corresponde a |
 |---|---|
 | `vital_signs` | Escena 1 — toma de signos vitales |
 | `x_ray` | Escena 2 — toma de rayos X |
 | `results_delivery` | Escena 3 — entrega y validación |
+| `medication` | Escena 4 — administración de medicamentos |
 | `outside` | Fuera de una escena: lobby, selección de caso, reporte final |
 
-Los eventos de inicio y cierre de sesión usan `outside`. Solo las tres escenas cuentan para
+Los eventos de inicio y cierre de sesión usan `outside`. Solo las cuatro escenas cuentan para
 `scenes_completed`.
+
+`medication` está en el contrato antes de existir en el visor. Mientras no emita eventos, sus
+seis indicadores se reportan como `not_evaluable` (ver `METRICS.md`, 3.2).
 
 ### 4.3 `procedure`
 
@@ -136,9 +140,16 @@ Los eventos de inicio y cierre de sesión usan `outside`. Solo las tres escenas 
 | `inconclusive` | results_delivery | Reconocimiento de informe preliminar |
 | `explanation` | results_delivery | Comunicación al paciente |
 | `comprehension` | results_delivery | Verificación de comprensión |
+| `prescription_check` | medication | Verificación de la prescripción |
+| `preparation_sequence` | medication | Secuencia de preparación |
+| `supply_management` | medication | Faltantes e insumos alternativos |
+| `dose_preparation` | medication | Dosis y vía de administración |
+| `kardex_record` | medication | Registro en la hoja de enfermería |
+| `time_pressure` | medication | Alarmas, doble chequeo y presión temporal |
 
-Los nueve primeros corresponden a los indicadores de los cuadros de métricas. Los cinco de
-`results_delivery` salen de la Escena 3 de la especificación RV.
+Los indicadores de los cuadros de métricas se reparten así: cuatro en `vital_signs`, cuatro en
+`x_ray`, cinco en `results_delivery` y seis en `medication`. `none` no pertenece a ningún
+indicador.
 
 ### 4.4 `action`
 
@@ -167,6 +178,7 @@ el nombre de la acción.
 | `vital_signs` | `scene_started`, `gaze_chest`, `monitor_checked`, `value_recorded`, `drawer_opened`, `cuff_selected`, `cuff_placed`, `sphygmomanometer_activated`, `reading_displayed`, `wrist_touched`, `value_corrected`, `chart_finalized`, `scene_ended` |
 | `x_ray` | `scene_started`, `console_opened`, `wristband_read`, `identification_dialogue`, `study_selected`, `phrase_communicated`, `patient_confirmed`, `requirements_completed`, `capture_activated`, `capture_rejected`, `image_displayed`, `image_accepted`, `image_rejected`, `image_repeat_requested`, `scene_ended` |
 | `results_delivery` | `scene_started`, `panel_opened`, `identifiers_compared`, `report_corrected`, `phrase_classified`, `report_status_recognized`, `verbal_response`, `comprehension_asked`, `clarification_requested`, `scene_ended` |
+| `medication` | `scene_started`, `prescription_opened`, `check_completed`, `medication_selected`, `prep_step`, `interaction_blocked`, `alert_shown`, `supply_missing_detected`, `alternative_selected`, `restock_requested`, `supply_used`, `dose_set`, `dose_adjusted`, `route_selected`, `administration_confirmed`, `kardex_field_recorded`, `kardex_close_attempted`, `alarm_active`, `alarm_cleared`, `double_check_completed`, `timer_checked`, `scene_ended` |
 | `outside` | `session_started`, `case_assigned`, `session_finished` |
 
 ### 4.5 `outcome`
@@ -198,7 +210,7 @@ Nunca incluir datos identificatorios: sin nombres, sin documentos, sin historias
   "type": "close",
   "finished_at": "2026-11-04T14:52:47.112Z",
   "duration_ms": 1237112,
-  "scenes_completed": ["vital_signs", "x_ray", "results_delivery"],
+  "scenes_completed": ["vital_signs", "x_ray", "results_delivery", "medication"],
   "total_events": 84,
   "incomplete_reason": "participant_abandoned"
 }

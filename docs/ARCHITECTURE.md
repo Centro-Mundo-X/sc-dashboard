@@ -3,8 +3,9 @@
 ## 1. Contexto
 
 Tesis sobre estrés laboral en personal de salud del centro de urgencias de Bello Campo
-(Chacao). La intervención es una app de realidad virtual con tres escenas: toma de signos
-vitales, rayos X y entrega de resultados.
+(Chacao). La intervención es una app de realidad virtual con cuatro escenas: toma de signos
+vitales, rayos X, entrega de resultados y administración de medicamentos. La cuarta está
+definida en los cuadros de métricas pero todavía no existe en el visor.
 
 Material de referencia, en `docs/`:
 
