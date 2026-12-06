@@ -7,15 +7,21 @@ export type MetricRow = typeof metricResults.$inferSelect;
 export type SessionEventRow = typeof events.$inferSelect;
 
 /**
- * The three clinical scenes plus `outside`, in the order the participant lived
- * them. Used to group metrics and to order the timeline.
+ * The clinical scenes plus `outside`, in the order the participant lived them.
+ * Used to group metrics and to order the timeline.
  */
-export const SCENE_ORDER = ['vital_signs', 'x_ray', 'results_delivery', 'outside'] as const;
+export const SCENE_ORDER = [
+  'vital_signs',
+  'x_ray',
+  'results_delivery',
+  'medication',
+  'outside',
+] as const;
 
 export type Scene = (typeof SCENE_ORDER)[number];
 
 /**
- * The thirteen indicators, in the order of the metric tables. The database
+ * The nineteen indicators, in the order of the metric tables. The database
  * returns rows alphabetically; a clinical reader expects the documented order.
  */
 export const INDICATOR_ORDER = [
@@ -32,6 +38,12 @@ export const INDICATOR_ORDER = [
   'explanation',
   'comprehension',
   'inconclusive',
+  'prescription_check',
+  'preparation_sequence',
+  'supply_management',
+  'dose_preparation',
+  'kardex_record',
+  'time_pressure',
 ] as const;
 
 /** True when every metric of the indicator carries a real value. */

@@ -90,6 +90,7 @@ export const labels = {
     vital_signs: 'Signos vitales',
     x_ray: 'Rayos X',
     results_delivery: 'Entrega de resultados',
+    medication: 'Medicamentos',
     outside: 'Fuera de escena',
   },
 
@@ -97,6 +98,7 @@ export const labels = {
     vital_signs: 'Respiración, presión arterial y pulso',
     x_ray: 'Verificación, preparación y captura',
     results_delivery: 'Correspondencia, validación y explicación',
+    medication: 'Prescripción, preparación, dosis y Kárdex',
     outside: 'Eventos de sesión',
   },
 
@@ -114,6 +116,12 @@ export const labels = {
     explanation: 'Explicación al paciente',
     comprehension: 'Comprobación de comprensión',
     inconclusive: 'Manejo de resultado no concluyente',
+    prescription_check: 'Claridad de procedimientos y verificación de la prescripción',
+    preparation_sequence: 'Control sobre las actividades del área de trabajo',
+    supply_management: 'Manejo de recursos e insumos limitados',
+    dose_preparation: 'Desempeño técnico y dosificación',
+    kardex_record: 'Sobrecarga de papeleo y registro administrativo',
+    time_pressure: 'Ejecución bajo presión temporal e interrupciones',
   },
 
   metric: {
@@ -122,8 +130,6 @@ export const labels = {
     time_to_record_ms: 'Tiempo hasta el registro',
     checks_completed_ratio: 'Comprobaciones completadas',
     cuff_matches: 'Brazalete correcto',
-    reading_recorded: 'Lectura registrada',
-    reading_matches_chart: 'Lectura coincide con la ficha',
     review_performed: 'Revisión realizada',
     matches_displayed: 'Coincide con lo mostrado',
     corrected_before_confirm: 'Corrección antes de confirmar',
@@ -159,6 +165,23 @@ export const labels = {
     check_performed: 'Comprobación realizada',
     misunderstandings_resolved: 'Malentendidos aclarados',
     instructions_understood_ratio: 'Instrucciones comprendidas',
+    medication_matches: 'Fármaco coincide con la receta',
+    latency_before_selection_ms: 'Latencia hasta seleccionar el fármaco',
+    steps_in_order_ratio: 'Pasos en el orden correcto',
+    blocked_interactions: 'Interacciones bloqueadas',
+    recovery_after_alert_ms: 'Recuperación tras la alerta',
+    valid_alternative_or_restock: 'Alternativa válida o reposición',
+    incompatible_supply_uses: 'Usos de insumos incompatibles',
+    time_to_resolution_ms: 'Tiempo hasta resolver el faltante',
+    dose_within_tolerance: 'Dosis dentro del margen',
+    route_matches: 'Vía de administración correcta',
+    dose_adjustments: 'Ajustes de dosis antes de confirmar',
+    kardex_fields_ratio: 'Campos del Kárdex completados',
+    kardex_discrepancies: 'Discordancias con el Kárdex',
+    incomplete_close_attempts: 'Cierres con campos incompletos',
+    double_check_completed: 'Doble verificación antes de administrar',
+    error_rate_during_alarms: 'Errores durante las alarmas',
+    timer_checks: 'Consultas al temporizador',
   },
 
   value: {
@@ -186,6 +209,12 @@ export const INDICATOR_SCENE: Record<string, keyof typeof labels.scene> = {
   explanation: 'results_delivery',
   comprehension: 'results_delivery',
   inconclusive: 'results_delivery',
+  prescription_check: 'medication',
+  preparation_sequence: 'medication',
+  supply_management: 'medication',
+  dose_preparation: 'medication',
+  kardex_record: 'medication',
+  time_pressure: 'medication',
 };
 
 export function indicatorLabel(id: string): string {
@@ -288,6 +317,42 @@ export const metricDescription: Record<string, string> = {
     'Comunicaciones que presentan como definitivo un resultado que no lo era.',
   clarification_requests:
     'Veces que se pidió una aclaración en lugar de concluir.',
+
+  // Table 4 · Medication
+  medication_matches:
+    'El fármaco elegido coincide con el que indica la receta del caso.',
+  latency_before_selection_ms:
+    'Tiempo entre abrir la prescripción y elegir el fármaco.',
+  steps_in_order_ratio:
+    'Proporción de pasos de la preparación hechos en el orden que exige el protocolo.',
+  blocked_interactions:
+    'Intentos de interacción que la escena rechazó, por estar fuera de secuencia o bloqueados.',
+  recovery_after_alert_ms:
+    'Tiempo entre aparecer la alerta y retomar la preparación.',
+  valid_alternative_or_restock:
+    'Ante un insumo faltante, eligió una alternativa aceptada o pidió reposición.',
+  incompatible_supply_uses:
+    'Usos de insumos que el caso no acepta para ese procedimiento.',
+  time_to_resolution_ms:
+    'Tiempo entre detectar que faltaba un insumo y resolverlo.',
+  dose_within_tolerance:
+    'La dosis cargada está dentro del margen aceptado frente a la prescrita.',
+  route_matches:
+    'La vía de administración elegida es la que indica la receta.',
+  dose_adjustments:
+    'Ajustes de dosis hechos antes de confirmar la administración. Corregir es conducta válida.',
+  kardex_fields_ratio:
+    'Proporción de campos del Kárdex completados sobre los que exige el caso.',
+  kardex_discrepancies:
+    'Datos del Kárdex que no coinciden con lo que se administró en la escena.',
+  incomplete_close_attempts:
+    'Intentos de cerrar el registro dejando campos obligatorios sin completar.',
+  double_check_completed:
+    'La doble verificación se hizo antes de administrar, no después.',
+  error_rate_during_alarms:
+    'Proporción de acciones omitidas mientras la alarma estaba activa.',
+  timer_checks:
+    'Veces que el participante consultó el temporizador de la escena.',
 };
 
 export function descriptionOf(metric: string): string | undefined {
