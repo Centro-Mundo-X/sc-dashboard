@@ -79,13 +79,13 @@ si más adelante hay pretest y postest tampoco hace falta migrar.
   "type": "event",
   "event_id": 17,
   "occurred_at": "2026-11-04T14:35:02.341Z",
-  "scene": "vital_signs",
-  "procedure": "blood_pressure",
-  "action": "cuff_placed",
-  "object": "adult_cuff",
-  "value": "adult",
+  "scene": "medication",
+  "procedure": "prescription_check",
+  "action": "check_completed",
+  "object": "patient",
+  "value": null,
   "outcome": "completed",
-  "context": { "arm": "left" }
+  "context": null
 }
 ```
 
@@ -106,40 +106,21 @@ si más adelante hay pretest y postest tampoco hace falta migrar.
 
 ### 4.2 `scene`
 
-La experiencia tiene cuatro escenas. El lobby y el reporte final son pantallas, no escenas.
+La experiencia tiene una sola escena. El lobby y el reporte final son pantallas, no escenas.
 
 | Valor | Corresponde a |
 |---|---|
-| `vital_signs` | Escena 1 — toma de signos vitales |
-| `x_ray` | Escena 2 — toma de rayos X |
-| `results_delivery` | Escena 3 — entrega y validación |
-| `medication` | Escena 4 — administración de medicamentos |
-| `outside` | Fuera de una escena: lobby, selección de caso, reporte final |
+| `medication` | Administración de medicamentos |
+| `outside` | Fuera de la escena: lobby, selección de caso, reporte final |
 
-Los eventos de inicio y cierre de sesión usan `outside`. Solo las cuatro escenas cuentan para
+Los eventos de inicio y cierre de sesión usan `outside`. Solo `medication` cuenta para
 `scenes_completed`.
-
-`medication` está en el contrato antes de existir en el visor. Mientras no emita eventos, sus
-seis indicadores se reportan como `not_evaluable` (ver `METRICS.md`, 3.2).
 
 ### 4.3 `procedure`
 
 | Valor | Escena | Descripción |
 |---|---|---|
 | `none` | cualquiera | Evento de sesión o navegación |
-| `breathing` | vital_signs | Respiración (FR) |
-| `blood_pressure` | vital_signs | Presión arterial |
-| `pulse` | vital_signs | Pulso |
-| `vitals_integration` | vital_signs | Finalización de la ficha |
-| `identity_verification` | x_ray | Contraste de identificadores |
-| `patient_preparation` | x_ray | Instrucciones previas |
-| `image_capture` | x_ray | Activación de la captura |
-| `image_review` | x_ray | Revisión del resultado |
-| `correspondence` | results_delivery | Ficha / imagen / informe |
-| `text_validation` | results_delivery | Clasificación de frases |
-| `inconclusive` | results_delivery | Reconocimiento de informe preliminar |
-| `explanation` | results_delivery | Comunicación al paciente |
-| `comprehension` | results_delivery | Verificación de comprensión |
 | `prescription_check` | medication | Verificación de la prescripción |
 | `preparation_sequence` | medication | Secuencia de preparación |
 | `supply_management` | medication | Faltantes e insumos alternativos |
@@ -147,37 +128,44 @@ seis indicadores se reportan como `not_evaluable` (ver `METRICS.md`, 3.2).
 | `kardex_record` | medication | Registro en la hoja de enfermería |
 | `time_pressure` | medication | Alarmas, doble chequeo y presión temporal |
 
-Los indicadores de los cuadros de métricas se reparten así: cuatro en `vital_signs`, cuatro en
-`x_ray`, cinco en `results_delivery` y seis en `medication`. `none` no pertenece a ningún
-indicador.
+Cada procedimiento corresponde a un indicador. `none` no pertenece a ninguno.
 
 ### 4.4 `action`
 
 `snake_case`, libre pero **estable**. Es la unidad que el motor de métricas interpreta, así
-que agregar una acción requiere decodificarla. Catálogo inicial derivado de la especificación
-RV; el equipo Unity debe proponer las que falten antes de implementarlas.
+que agregar una acción requiere decir qué métrica la lee. El equipo Unity debe proponer las
+que falten antes de implementarlas.
 
-Acciones que existen porque un cuadro de métricas las necesita:
+Acciones que existen porque una métrica las necesita:
 
 | Acción | Para qué |
 |---|---|
-| `requirements_completed` | Marca que el escenario completó los requisitos de la preparación. Es lo que separa una activación legítima de una prematura. |
-| `capture_rejected` | El participante intentó activar la adquisición sin cumplir los requisitos y el sistema no lo permitió. |
-| `image_accepted` | El participante aceptó la imagen. Contraparte de `image_rejected`. |
-| `image_rejected` | El participante rechazó la imagen por el defecto técnico. Es la decisión que mide el cuadro 2, indicador 4. |
-| `image_repeat_requested` | El participante pidió repetir la adquisición. |
-| `clarification_requested` | El participante pidió aclaración en lugar de concluir. |
+| `prescription_opened` | Se abrió la orden médica. Cuenta las reconsultas y arranca la latencia. |
+| `check_completed` | Un «correcto» de enfermería comprobado. El nombre del correcto va en `object`. |
+| `medication_selected` | Fármaco elegido. Se compara con la receta. |
+| `prep_step` | Un paso de la preparación completado. El paso va en `object`. |
+| `interaction_blocked` | La escena rechazó una interacción por estar fuera de secuencia. |
+| `alert_shown` | Apareció una interrupción. Arranca el tiempo de recuperación. |
+| `supply_missing_detected` | El participante notó que faltaba un insumo. |
+| `alternative_selected` | Eligió un insumo alternativo. Se compara con los aceptados. |
+| `restock_requested` | Pidió reposición. Siempre cuenta como salida válida. |
+| `supply_used` | Usó un insumo. Los que el caso no acepta se cuentan aparte. |
+| `dose_set` | Cargó una dosis. Se compara con la prescrita. |
+| `dose_adjusted` | Corrigió la dosis antes de confirmar. Corregir es conducta válida. |
+| `route_selected` | Eligió la vía de administración. Se compara con la prescrita. |
+| `administration_confirmed` | Confirmó la administración. Cierra la secuencia. |
+| `kardex_field_recorded` | Anotó un campo del Kárdex. El campo va en `object`. |
+| `kardex_close_attempted` | Intentó cerrar el registro. Si faltan campos, llega `omitted`. |
+| `alarm_active` / `alarm_cleared` | Abren y cierran la ventana de presión temporal. |
+| `double_check_completed` | Hizo el doble chequeo. Se compara su momento con la administración. |
+| `timer_checked` | Consultó el temporizador. |
 
-**Toda escena empieza con `scene_started` y termina con `scene_ended`.** Son las dos únicas
-acciones obligatorias de cada escena y de ellas se calcula su duración. Lo que dispara el
-cierre se registra en `context` (por ejemplo `{"closed_via": "consultation_closed"}`), no en
-el nombre de la acción.
+**La escena empieza con `scene_started` y termina con `scene_ended`.** Son las dos únicas
+acciones obligatorias y de ellas se calcula su duración. Lo que dispara el cierre se registra
+en `context` (por ejemplo `{"closed_via": "kardex_saved"}`), no en el nombre de la acción.
 
 | Escena | Acciones |
 |---|---|
-| `vital_signs` | `scene_started`, `gaze_chest`, `monitor_checked`, `value_recorded`, `drawer_opened`, `cuff_selected`, `cuff_placed`, `sphygmomanometer_activated`, `reading_displayed`, `wrist_touched`, `value_corrected`, `chart_finalized`, `scene_ended` |
-| `x_ray` | `scene_started`, `console_opened`, `wristband_read`, `identification_dialogue`, `study_selected`, `phrase_communicated`, `patient_confirmed`, `requirements_completed`, `capture_activated`, `capture_rejected`, `image_displayed`, `image_accepted`, `image_rejected`, `image_repeat_requested`, `scene_ended` |
-| `results_delivery` | `scene_started`, `panel_opened`, `identifiers_compared`, `report_corrected`, `phrase_classified`, `report_status_recognized`, `verbal_response`, `comprehension_asked`, `clarification_requested`, `scene_ended` |
 | `medication` | `scene_started`, `prescription_opened`, `check_completed`, `medication_selected`, `prep_step`, `interaction_blocked`, `alert_shown`, `supply_missing_detected`, `alternative_selected`, `restock_requested`, `supply_used`, `dose_set`, `dose_adjusted`, `route_selected`, `administration_confirmed`, `kardex_field_recorded`, `kardex_close_attempted`, `alarm_active`, `alarm_cleared`, `double_check_completed`, `timer_checked`, `scene_ended` |
 | `outside` | `session_started`, `case_assigned`, `session_finished` |
 
@@ -199,7 +187,7 @@ contra las reglas de `study_config`.
 ### 4.6 `context`
 
 Objeto plano, hasta 8 claves, valores `string`, `number` o `boolean`. Sirve para datos del
-evento sin ampliar el esquema: `{"arm": "left"}`, `{"phrase_id": 3}`, `{"matches": true}`.
+evento sin ampliar el esquema: `{"unit": "g"}`, `{"phrase_id": 3}`, `{"selection": "random"}`.
 
 Nunca incluir datos identificatorios: sin nombres, sin documentos, sin historias clínicas.
 
@@ -210,8 +198,8 @@ Nunca incluir datos identificatorios: sin nombres, sin documentos, sin historias
   "type": "close",
   "finished_at": "2026-11-04T14:52:47.112Z",
   "duration_ms": 1237112,
-  "scenes_completed": ["vital_signs", "x_ray", "results_delivery", "medication"],
-  "total_events": 84,
+  "scenes_completed": ["medication"],
+  "total_events": 30,
   "incomplete_reason": "participant_abandoned"
 }
 ```
@@ -274,7 +262,7 @@ Respuesta `200`:
   "client_id": "0192f3a4-...",
   "status": "accepted",
   "duplicate": false,
-  "events_received": 84,
+  "events_received": 30,
   "invalid_events": 0
 }
 ```
@@ -312,7 +300,7 @@ Cada elemento se procesa por separado y la respuesta informa el resultado por `c
 
 ## 7. Ejemplo completo
 
-Ver [`fixtures/session-complete.jsonl`](../fixtures/session-complete.jsonl).
+Ver [`fixtures/session-01-complete.jsonl`](../fixtures/session-01-complete.jsonl).
 
 ## 8. Cambios de versión
 

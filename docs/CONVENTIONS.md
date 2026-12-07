@@ -42,7 +42,7 @@ Los documentos siguen en español porque los lee el equipo y la psicóloga.
 | Tablas SQL | `snake_case`, plural | `sessions`, `metric_results` |
 | Columnas SQL | `snake_case` | `participant_code`, `occurred_at` |
 | Campos JSON | `snake_case` | `client_id`, `event_id` |
-| Valores de enum JSON | `snake_case` | `vital_signs`, `cuff_placed` |
+| Valores de enum JSON | `snake_case` | `medication`, `dose_set` |
 | Tipos e interfaces TS | `PascalCase` | `Session`, `MetricResult` |
 | Funciones y variables TS | `camelCase` | `parseSessionJsonl`, `eventCount` |
 | Constantes | `SCREAMING_SNAKE_CASE` | `SUPPORTED_CONTRACT_VERSION` |
