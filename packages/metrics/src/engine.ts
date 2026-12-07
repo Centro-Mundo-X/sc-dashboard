@@ -1,12 +1,4 @@
 import type { Session, SessionEvent } from '@sc/shared';
-import { bloodPressure, breathing, pulse, vitalsIntegration } from './indicators/vitals.ts';
-import {
-  acquisitionActivation,
-  identityVerification,
-  imageReview,
-  patientPreparation,
-} from './indicators/x-ray.ts';
-import { comprehension, correspondence, explanation, inconclusive, textValidation } from './indicators/results.ts';
 import {
   dosePreparation,
   kardexRecord,
@@ -28,29 +20,12 @@ import {
 } from './types.ts';
 
 /**
- * The nineteen indicators of the thesis, in their documented order.
+ * The six indicators of the thesis medication table, in their documented order.
  *
  * One entry per indicator, three metrics each. An indicator that is not in the
  * thesis metric tables does not belong in this list.
  */
 export const INDICATORS: readonly IndicatorDefinition[] = [
-  // Table 1 · Vital signs
-  breathing,
-  bloodPressure,
-  pulse,
-  vitalsIntegration,
-  // Table 2 · X-ray
-  identityVerification,
-  patientPreparation,
-  acquisitionActivation,
-  imageReview,
-  // Table 3 · Delivery and validation of results
-  correspondence,
-  textValidation,
-  explanation,
-  comprehension,
-  inconclusive,
-  // Table 4 · Medication
   prescriptionCheck,
   preparationSequence,
   supplyManagement,

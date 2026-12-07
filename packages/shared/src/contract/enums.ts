@@ -4,12 +4,8 @@
  * The scenes of the experience, per the VR specification and the thesis metric
  * tables. The lobby and the final report are UI, not scenes; events that happen
  * there use `outside`.
- *
- * `medication` is the fourth scene (thesis table "Escena de Medicamentos"). It
- * ships before the viewer emits its events, so its metrics report
- * `not_evaluable` until the scene exists on the headset.
  */
-export const SCENES = ['vital_signs', 'x_ray', 'results_delivery', 'medication'] as const;
+export const SCENES = ['medication'] as const;
 export type Scene = (typeof SCENES)[number];
 
 /** Every valid value of `scene`, including events outside a clinical scene. */
@@ -19,19 +15,6 @@ export type SceneValue = (typeof SCENE_VALUES)[number];
 /** Clinical procedures. Group events for metric calculation. */
 export const PROCEDURES = [
   'none',
-  'breathing',
-  'blood_pressure',
-  'pulse',
-  'vitals_integration',
-  'identity_verification',
-  'patient_preparation',
-  'image_capture',
-  'image_review',
-  'correspondence',
-  'text_validation',
-  'inconclusive',
-  'explanation',
-  'comprehension',
   'prescription_check',
   'preparation_sequence',
   'supply_management',

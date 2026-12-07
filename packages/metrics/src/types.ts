@@ -51,10 +51,6 @@ export interface IndicatorContext {
 
 /** The case-specific reference values, as stored on the case row. */
 export type CaseCriteriaValues = {
-  vitals_key?: { respiratory_rate: number; blood_pressure: string; pulse: number };
-  correct_cuff?: string;
-  requested_study?: string;
-  scene3_phrases?: Array<{ id: number; text: string; supported: boolean }>;
   /** Prescription for the medication scene: drug, dose and route. */
   medication_key?: { medication: string; dose: number; route: string };
   /** Supplies the case accepts as a valid substitute when one is missing. */
@@ -116,7 +112,7 @@ export function ratio(numerator: number, denominator: number): MetricValue {
   return { kind: 'ratio', value: numerator / denominator, numerator, denominator };
 }
 
-/** Reads a field of the case's criteria, e.g. `correct_cuff`. */
+/** Reads a field of the case's criteria, e.g. `medication_key`. */
 export function caseParam<K extends keyof CaseCriteriaValues>(
   criteria: CaseCriteriaValues,
   key: K,

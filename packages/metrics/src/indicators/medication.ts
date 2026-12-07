@@ -348,7 +348,7 @@ export const kardexRecord: IndicatorDefinition = {
 /**
  * 6. Execution under time pressure and environmental interruptions
  * M1 Double check completed before administering: yes/no
- * M2 Error/omission rate during alarm windows
+ * M2 Omission rate under alarms against the rate without them
  * M3 Timer checks
  *
  * The table pairs M3 with total scene time; that is already stored on the
@@ -360,7 +360,7 @@ export const timePressure: IndicatorDefinition = {
   scene: 'medication',
   names: {
     m1: 'double_check_completed',
-    m2: 'error_rate_during_alarms',
+    m2: 'error_rate_alarm_delta',
     m3: 'timer_checks',
   },
   evaluate: ({ events, sessionEvents }) => {
@@ -380,9 +380,12 @@ export const timePressure: IndicatorDefinition = {
       };
     }
 
-    // M2: `alarm_active` opens a window, `alarm_cleared` closes it. Inside a
-    // window, an `omitted` decision point counts as an error.
-    const duringAlarm: SessionEvent[] = [];
+    // M2: the table asks for the rate under alarms **against** the rate
+    // without them, so the metric is the difference. `alarm_active` opens a
+    // window and `alarm_cleared` closes it; an `omitted` decision point counts
+    // as an omission. Zero means the alarms changed nothing.
+    const withAlarm: SessionEvent[] = [];
+    const withoutAlarm: SessionEvent[] = [];
     let alarmOpen = false;
     for (const event of events) {
       if (event.action === 'alarm_active') {
@@ -393,19 +396,19 @@ export const timePressure: IndicatorDefinition = {
         alarmOpen = false;
         continue;
       }
-      if (alarmOpen && (event.outcome === 'completed' || event.outcome === 'omitted')) {
-        duringAlarm.push(event);
-      }
+      if (event.outcome !== 'completed' && event.outcome !== 'omitted') continue;
+      (alarmOpen ? withAlarm : withoutAlarm).push(event);
     }
 
-    const hasWindow = events.some((e) => e.action === 'alarm_active');
-    if (!hasWindow) {
-      out.m2 = notEvaluable('no alarm windows');
-    } else if (duringAlarm.length === 0) {
+    const rate = (list: SessionEvent[]) =>
+      list.filter((e) => e.outcome === 'omitted').length / list.length;
+
+    if (withAlarm.length === 0) {
       out.m2 = notEvaluable('no actions during alarms');
+    } else if (withoutAlarm.length === 0) {
+      out.m2 = notEvaluable('no actions outside the alarms');
     } else {
-      const omitted = duringAlarm.filter((e) => e.outcome === 'omitted').length;
-      out.m2 = ratio(omitted, duringAlarm.length);
+      out.m2 = { kind: 'number', value: rate(withAlarm) - rate(withoutAlarm) };
     }
 
     // M3: how often the participant looked at the clock.

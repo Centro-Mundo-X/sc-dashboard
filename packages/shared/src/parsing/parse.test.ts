@@ -14,16 +14,11 @@ describe('parseSessionJsonl', () => {
 
     assert.equal(result.session.header.participant_code, 'P01');
     assert.equal(result.session.header.phase, 'single');
-    assert.equal(result.session.events.length, 74);
+    assert.equal(result.session.events.length, 31);
     assert.equal(result.invalidEvents.length, 0);
     assert.equal(result.warnings.length, 0);
-    assert.equal(result.session.close?.total_events, 74);
-    assert.deepEqual(result.session.close?.scenes_completed, [
-      'vital_signs',
-      'x_ray',
-      'results_delivery',
-      'medication',
-    ]);
+    assert.equal(result.session.close?.total_events, 31);
+    assert.deepEqual(result.session.close?.scenes_completed, ['medication']);
   });
 
   it('keeps event ids contiguous', () => {
@@ -31,7 +26,7 @@ describe('parseSessionJsonl', () => {
     assert.equal(result.ok, true);
     if (!result.ok) return;
     const ids = result.session.events.map((e) => e.event_id);
-    assert.deepEqual(ids, Array.from({ length: 74 }, (_, i) => i + 1));
+    assert.deepEqual(ids, Array.from({ length: 31 }, (_, i) => i + 1));
   });
 
   it('rejects a file without a header', () => {
