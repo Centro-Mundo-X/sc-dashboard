@@ -119,9 +119,9 @@ describe('recalculate', () => {
     assert.equal(response.statusCode, 200);
     const body = response.json();
     assert.equal(body.sessionId, 1);
-    // 19 indicators x 3 metrics.
-    assert.equal(body.metricsWritten, 57);
-    // The fixture plays all four scenes, so every metric has data.
+    // 6 indicators x 3 metrics.
+    assert.equal(body.metricsWritten, 18);
+    // The fixture plays the scene, so every metric has data.
     assert.equal(body.notEvaluable, 0);
   });
 

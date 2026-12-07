@@ -48,20 +48,20 @@ describe('study config', () => {
     const snapshot = loadStudyConfig(db);
 
     // Only params that apply to every case live here; case values are on the case.
-    assert.equal(Object.keys(snapshot.values).length, 8);
+    assert.equal(Object.keys(snapshot.values).length, 4);
     assert.equal(snapshot.approved, false);
-    assert.equal(snapshot.pendingKeys.length, 8);
-    assert.equal(snapshot.values['min_gaze_ms'], 3000);
+    assert.equal(snapshot.pendingKeys.length, 4);
+    assert.equal(snapshot.values['dose_tolerance'], 0);
   });
 
   it('does not overwrite existing values when seeding twice', () => {
     const db = migratedDb();
-    db.update(studyConfig).set({ approved: true }).where(eq(studyConfig.key, 'min_gaze_ms')).run();
+    db.update(studyConfig).set({ approved: true }).where(eq(studyConfig.key, 'dose_tolerance')).run();
     seedStudyConfig(db);
 
     const rows = db.select().from(studyConfig).all();
-    assert.equal(rows.length, 8);
-    assert.equal(rows.find((r) => r.key === 'min_gaze_ms')?.approved, true);
+    assert.equal(rows.length, 4);
+    assert.equal(rows.find((r) => r.key === 'dose_tolerance')?.approved, true);
   });
 
   it('reports approval only when every key is approved', () => {
@@ -79,7 +79,7 @@ describe('sessions', () => {
       clientId: '0192f3a4-5b6c-7d8e-9f01-234567890abc',
       participantCode: 'P01',
       phase: 'single',
-      caseId: 'case-01-chest-pain',
+      caseId: 'case-01-standard',
       status: 'complete',
       startedAt: '2026-11-04T14:32:10.000Z',
       appVersion: '0.9.3',
@@ -96,9 +96,9 @@ describe('cases', () => {
   it('seeds the case catalog', () => {
     const db = migratedDb();
     const all = listCases(db);
-    assert.equal(all.length, 3);
-    assert.equal(all[0]?.id, 'case-01-chest-pain');
-    assert.equal(all[0]?.label, 'Dolor torácico');
+    assert.equal(all.length, 2);
+    assert.equal(all[0]?.id, 'case-01-standard');
+    assert.equal(all[0]?.label, 'Indicación estándar');
   });
 
   it('returns null for an unknown case', () => {

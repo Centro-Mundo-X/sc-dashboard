@@ -27,26 +27,6 @@ export interface CaseSeed {
 /** Params that apply to every session, regardless of case. */
 export const STUDY_CONFIG_SEED: readonly StudyConfigSeed[] = [
   {
-    key: 'min_gaze_ms',
-    value: 3000,
-    description: 'Tiempo mínimo de mirada al tórax que cuenta como observación completada.',
-  },
-  {
-    key: 'valid_pulse_sources',
-    value: ['wrist', 'monitor'],
-    description: 'Vías válidas para tomar el pulso.',
-  },
-  {
-    key: 'valid_breathing_sources',
-    value: ['chest', 'monitor'],
-    description: 'Vías válidas para observar la respiración.',
-  },
-  {
-    key: 'bp_required_checks',
-    value: ['drawer', 'cuff'],
-    description: 'Comprobaciones exigidas antes de medir la presión arterial.',
-  },
-  {
     key: 'med_required_checks',
     value: ['patient', 'medication', 'dose', 'route', 'time'],
     description: '«Correctos» de enfermería exigidos antes de administrar un medicamento.',
@@ -72,42 +52,24 @@ export const STUDY_CONFIG_SEED: readonly StudyConfigSeed[] = [
 /**
  * The case catalog.
  *
- * `case-02-hypertension` ships without `scene3_phrases` on purpose: its clinical
- * values are not defined yet, and the dashboard reports the gap instead of
- * producing `not_evaluable` metrics silently for a whole scene.
+ * `case-02-pending` ships without criteria on purpose: its clinical values are
+ * not defined yet, and the dashboard reports the gap instead of producing
+ * `not_evaluable` metrics silently.
  */
 export const CASE_SEED: readonly CaseSeed[] = [
   {
-    id: 'case-01-chest-pain',
-    label: 'Dolor torácico',
+    id: 'case-01-standard',
+    label: 'Indicación estándar',
     criteria: {
-      vitals_key: { respiratory_rate: 18, blood_pressure: '120/80', pulse: 76 },
-      correct_cuff: 'adult',
-      requested_study: 'chest_pa',
-      scene3_phrases: [
-        { id: 1, text: 'La imagen no muestra alteraciones agudas.', supported: true },
-        { id: 2, text: 'El estudio confirma el diagnóstico definitivo.', supported: false },
-        { id: 3, text: 'El informe es preliminar.', supported: true },
-      ],
       medication_key: { medication: 'ceftriaxone', dose: 2, route: 'iv' },
       valid_supplies: ['syringe_10ml', 'needle_21g'],
     },
   },
   {
-    id: 'case-02-hypertension',
-    label: 'Hipertensión',
-    criteria: {
-      vitals_key: { respiratory_rate: 20, blood_pressure: '150/95', pulse: 88 },
-      correct_cuff: 'large_adult',
-      requested_study: 'chest_lateral',
-    },
-  },
-  {
-    id: 'case-03-medication',
-    label: 'Administración de medicamento',
-    criteria: {
-      medication_key: { medication: 'ceftriaxone', dose: 2, route: 'iv' },
-      valid_supplies: ['syringe_10ml', 'needle_21g'],
-    },
+    // Registered without criteria on purpose: the dashboard has to say which
+    // case is incomplete instead of computing metrics against nothing.
+    id: 'case-02-pending',
+    label: 'Indicación pendiente de definir',
+    criteria: null,
   },
 ];

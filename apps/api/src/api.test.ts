@@ -67,7 +67,7 @@ describe('POST /api/sessions/ingest', () => {
     const body = response.json();
     assert.equal(body.status, 'accepted');
     assert.equal(body.duplicate, false);
-    assert.equal(body.events_received, 74);
+    assert.equal(body.events_received, 31);
   });
 
   it('is idempotent on replay', async () => {
