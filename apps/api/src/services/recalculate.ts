@@ -1,6 +1,6 @@
 import type { Db } from '@sc/db';
 import { criteriaFor, events, metricResults, sessions } from '@sc/db';
-import { evaluateSession } from '@sc/metrics';
+import { evaluateSession, toStoredMetricValue } from '@sc/metrics';
 import { eq } from 'drizzle-orm';
 import type { SessionEvent, SessionHeader } from '@sc/shared';
 
@@ -69,16 +69,7 @@ export function recalculateSession(
       sessionId,
       indicator: metric.indicator,
       metric: metric.name,
-      valueType: metric.value.kind,
-      valueBool: metric.value.kind === 'boolean' ? metric.value.value : null,
-      valueNumber:
-        metric.value.kind === 'number'
-          ? metric.value.value
-          : metric.value.kind === 'ratio'
-            ? metric.value.value
-            : null,
-      valueText: metric.value.kind === 'text' ? metric.value.value : null,
-      notEvaluableReason: metric.value.kind === 'not_evaluable' ? metric.value.reason : null,
+      ...toStoredMetricValue(metric.value),
       configVersion,
       approved: configApproved,
     })),

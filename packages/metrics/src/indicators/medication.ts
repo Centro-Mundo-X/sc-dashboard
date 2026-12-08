@@ -53,11 +53,10 @@ function lastOf(events: SessionEvent[]): SessionEvent | undefined {
  * 1. Clarity of procedures and prescription verification
  * M1 Nursing "rights" checks completed / applicable
  * M2 Agreement between the selected drug and the case prescription: yes/no
- * M3 Latency from opening the prescription to selecting the drug
+ * M3 Re-consultations to the prescription panel and latency from opening the
+ *    prescription to selecting the drug
  *
- * The table also asks for the number of re-consultations to the prescription
- * panel. That is the count of `prescription_opened` events, readable in the
- * timeline; the slot keeps the one value a metric can hold.
+ * The table puts both measurements in M3, so the metric returns a composite.
  */
 export const prescriptionCheck: IndicatorDefinition = {
   id: 'prescription_check',
@@ -93,14 +92,27 @@ export const prescriptionCheck: IndicatorDefinition = {
       out.m2 = { kind: 'boolean', value: chosen === key.medication };
     }
 
-    // M3: how long it took to go from reading the prescription to choosing.
-    const opened = firstByAction(events, 'prescription_opened');
+    // M3: re-consultations and how long it took to go from reading the
+    // prescription to choosing. The table puts both in one cell, so the metric
+    // keeps both values. The first open starts the clock; extra opens before
+    // selecting are re-consultations.
+    const opened = events.filter((e) => e.action === 'prescription_opened');
     const selected = firstByAction(events, 'medication_selected');
-    const elapsed = elapsedMs(opened?.occurred_at, selected?.occurred_at);
+    const firstOpened = opened[0];
+    const elapsed = elapsedMs(firstOpened?.occurred_at, selected?.occurred_at);
+    const reconsultations = selected
+      ? Math.max(0, opened.filter((e) => e.occurred_at <= selected.occurred_at).length - 1)
+      : 0;
     out.m3 =
       elapsed === undefined
         ? notEvaluable('missing prescription or selection event')
-        : { kind: 'number', value: elapsed };
+        : {
+            kind: 'composite',
+            parts: [
+              { key: 'reconsultas', value: reconsultations, unit: 'count' },
+              { key: 'latency_before_selection', value: elapsed, unit: 'ms' },
+            ],
+          };
 
     return out;
   },
@@ -201,7 +213,8 @@ export const supplyManagement: IndicatorDefinition = {
       out.m1 = { kind: 'boolean', value: chosen !== undefined && validSupplies.includes(chosen) };
     }
 
-    // M2: how many supplies the participant used that the case rules out.
+    // M2: each `supply_used` is an attempt, including one the scene blocked.
+    // The viewer writes a blocked attempt with `omitted` or `cancelled`.
     if (!validSupplies) {
       out.m2 = notEvaluable('case has no valid_supplies');
     } else {
@@ -255,7 +268,17 @@ export const dosePreparation: IndicatorDefinition = {
 
     const key = caseParam(caseCriteria, 'medication_key');
     const tolerance = asNumber(config['dose_tolerance']);
-    const loaded = asNumber(lastOf(events.filter((e) => e.action === 'dose_set'))?.value);
+    const administration = firstByAction(events, 'administration_confirmed');
+    // The dose and route in force at confirmation are the ones administered.
+    const beforeConfirmation = (action: string) =>
+      lastOf(
+        events.filter(
+          (e) =>
+            e.action === action &&
+            (!administration || e.occurred_at <= administration.occurred_at),
+        ),
+      );
+    const loaded = asNumber(beforeConfirmation('dose_set')?.value);
 
     // M1: the margin is a methodological decision, so it has no default.
     if (!key) {
@@ -269,7 +292,7 @@ export const dosePreparation: IndicatorDefinition = {
     }
 
     // M2: the route the prescription asks for.
-    const chosen = valueAsString(lastOf(events.filter((e) => e.action === 'route_selected')));
+    const chosen = valueAsString(beforeConfirmation('route_selected'));
     if (!key) {
       out.m2 = notEvaluable('case has no medication_key');
     } else if (chosen === undefined) {
@@ -278,8 +301,17 @@ export const dosePreparation: IndicatorDefinition = {
       out.m2 = { kind: 'boolean', value: chosen === key.route };
     }
 
-    // M3: every adjustment is a correction attempt, not a failure.
-    out.m3 = { kind: 'number', value: events.filter((e) => e.action === 'dose_adjusted').length };
+    // M3: adjustments made before confirmation. A correction is a valid
+    // behaviour, and one made after `administration_confirmed` is not part of
+    // the preparation the table measures.
+    out.m3 = {
+      kind: 'number',
+      value: events.filter(
+        (e) =>
+          e.action === 'dose_adjusted' &&
+          (!administration || e.occurred_at <= administration.occurred_at),
+      ).length,
+    };
 
     return out;
   },
@@ -289,10 +321,9 @@ export const dosePreparation: IndicatorDefinition = {
  * 5. Paperwork overload and administrative record
  * M1 Required Kárdex fields completed / expected
  * M2 Discrepancies between what was administered and what was recorded
- * M3 Close attempts with fields still missing
+ * M3 Close attempts with fields still missing and time spent on the record
  *
- * The table pairs M3 with the time spent on the record. That duration is
- * already visible in the timeline, so the slot keeps the attempt count.
+ * Both measurements live in one cell of the table, so M3 returns a composite.
  */
 export const kardexRecord: IndicatorDefinition = {
   id: 'kardex_record',
@@ -318,11 +349,21 @@ export const kardexRecord: IndicatorDefinition = {
       out.m1 = ratio(done, required.length);
     }
 
-    // M2: compare the record against what the participant actually did in the
-    // scene. Only pairs with both sides present can disagree.
+    // M2: compare the record against what was administered. The value in
+    // force at confirmation is the one the Kárdex has to match; when there is
+    // no confirmation, fall back to the last value the participant set.
+    const administration = firstByAction(sessionEvents, 'administration_confirmed');
+    const lastBeforeAdministration = (action: string) =>
+      lastOf(
+        sessionEvents.filter(
+          (e) =>
+            e.action === action &&
+            (!administration || e.occurred_at <= administration.occurred_at),
+        ),
+      );
     const pairs: Array<[SessionEvent | undefined, SessionEvent | undefined]> = [
-      [field('dose'), lastOf(sessionEvents.filter((e) => e.action === 'dose_set'))],
-      [field('route'), lastOf(sessionEvents.filter((e) => e.action === 'route_selected'))],
+      [field('dose'), lastBeforeAdministration('dose_set')],
+      [field('route'), lastBeforeAdministration('route_selected')],
     ];
     const comparable = pairs.filter(([written, actual]) => written !== undefined && actual !== undefined);
 
@@ -335,11 +376,26 @@ export const kardexRecord: IndicatorDefinition = {
       out.m2 = { kind: 'number', value: mismatches };
     }
 
-    // M3: closing with fields still missing.
-    out.m3 = {
-      kind: 'number',
-      value: events.filter((e) => e.action === 'kardex_close_attempted' && !isCompleted(e)).length,
-    };
+    // M3: closing with fields still missing, plus the time spent on the record.
+    const firstRecorded = recorded[0];
+    const lastRecorded = lastOf(recorded);
+    const recordMs = elapsedMs(firstRecorded?.occurred_at, lastRecorded?.occurred_at);
+    out.m3 =
+      recordMs === undefined
+        ? notEvaluable('no kardex record events')
+        : {
+            kind: 'composite',
+            parts: [
+              {
+                key: 'incomplete_close_attempts',
+                value: events.filter(
+                  (e) => e.action === 'kardex_close_attempted' && !isCompleted(e),
+                ).length,
+                unit: 'count',
+              },
+              { key: 'kardex_record_duration', value: recordMs, unit: 'ms' },
+            ],
+          };
 
     return out;
   },
@@ -348,11 +404,10 @@ export const kardexRecord: IndicatorDefinition = {
 /**
  * 6. Execution under time pressure and environmental interruptions
  * M1 Double check completed before administering: yes/no
- * M2 Omission rate under alarms against the rate without them
- * M3 Timer checks
+ * M2 Error or omission rate under alarms against the rate without them
+ * M3 Total scene time and timer checks
  *
- * The table pairs M3 with total scene time; that is already stored on the
- * session, so the slot keeps the timer-check count.
+ * Both measurements live in one cell of the table, so M3 returns a composite.
  */
 export const timePressure: IndicatorDefinition = {
   id: 'time_pressure',
@@ -380,24 +435,61 @@ export const timePressure: IndicatorDefinition = {
       };
     }
 
+    // The scene has boundaries: an action written after `scene_ended` is not
+    // part of the execution this indicator measures.
+    const sceneEvents = sessionEvents.filter((e) => e.scene === 'medication');
+    const started = firstByAction(sceneEvents, 'scene_started');
+    const ended = lastOf(sceneEvents.filter((e) => e.action === 'scene_ended'));
+    const sceneStartedAt = started ? Date.parse(started.occurred_at) : undefined;
+    const sceneEndedAt = ended ? Date.parse(ended.occurred_at) : undefined;
+    const inScene = (event: SessionEvent) => {
+      const at = Date.parse(event.occurred_at);
+      if (sceneStartedAt !== undefined && at < sceneStartedAt) return false;
+      if (sceneEndedAt !== undefined && at > sceneEndedAt) return false;
+      return true;
+    };
+
     // M2: the table asks for the rate under alarms **against** the rate
     // without them, so the metric is the difference. `alarm_active` opens a
-    // window and `alarm_cleared` closes it; an `omitted` decision point counts
-    // as an omission. Zero means the alarms changed nothing.
-    const withAlarm: SessionEvent[] = [];
-    const withoutAlarm: SessionEvent[] = [];
-    let alarmOpen = false;
+    // window and `alarm_cleared` closes it. Every decision in the scene counts,
+    // not only the timer checks: an `omitted` decision is an omission. Zero
+    // means the alarms changed nothing.
+    const alarmWindows: Array<[number, number]> = [];
+    let alarmOpenedAt: number | undefined;
     for (const event of events) {
       if (event.action === 'alarm_active') {
-        alarmOpen = true;
+        alarmOpenedAt = Date.parse(event.occurred_at);
         continue;
       }
-      if (event.action === 'alarm_cleared') {
-        alarmOpen = false;
-        continue;
+      if (event.action === 'alarm_cleared' && alarmOpenedAt !== undefined) {
+        alarmWindows.push([alarmOpenedAt, Date.parse(event.occurred_at)]);
+        alarmOpenedAt = undefined;
       }
+    }
+    // An alarm still active at the end covers everything after it.
+    if (alarmOpenedAt !== undefined) {
+      alarmWindows.push([alarmOpenedAt, Number.POSITIVE_INFINITY]);
+    }
+
+    const inAlarm = (event: SessionEvent) => {
+      const at = Date.parse(event.occurred_at);
+      return alarmWindows.some(([from, to]) => at >= from && at <= to);
+    };
+
+    // Alarm control and scene lifecycle are not decisions the participant makes.
+    const notADecision = new Set([
+      'alarm_active',
+      'alarm_cleared',
+      'scene_started',
+      'scene_ended',
+    ]);
+    const withAlarm: SessionEvent[] = [];
+    const withoutAlarm: SessionEvent[] = [];
+    for (const event of sceneEvents) {
+      if (!inScene(event)) continue;
+      if (notADecision.has(event.action)) continue;
       if (event.outcome !== 'completed' && event.outcome !== 'omitted') continue;
-      (alarmOpen ? withAlarm : withoutAlarm).push(event);
+      (inAlarm(event) ? withAlarm : withoutAlarm).push(event);
     }
 
     const rate = (list: SessionEvent[]) =>
@@ -411,8 +503,22 @@ export const timePressure: IndicatorDefinition = {
       out.m2 = { kind: 'number', value: rate(withAlarm) - rate(withoutAlarm) };
     }
 
-    // M3: how often the participant looked at the clock.
-    out.m3 = { kind: 'number', value: events.filter((e) => e.action === 'timer_checked').length };
+    // M3: total scene time and how often the participant looked at the clock.
+    const sceneMs = elapsedMs(started?.occurred_at, ended?.occurred_at);
+    out.m3 =
+      sceneMs === undefined
+        ? notEvaluable('missing scene start or end')
+        : {
+            kind: 'composite',
+            parts: [
+              { key: 'scene_duration', value: sceneMs, unit: 'ms' },
+              {
+                key: 'timer_checks',
+                value: events.filter((e) => e.action === 'timer_checked').length,
+                unit: 'count',
+              },
+            ],
+          };
 
     return out;
   },

@@ -108,28 +108,37 @@ export const labels = {
   metric: {
     checks_completed_ratio: '«Correctos» completados',
     medication_matches: 'Fármaco coincide con la receta',
-    latency_before_selection_ms: 'Latencia hasta seleccionar el fármaco',
+    latency_before_selection_ms: 'Reconsultas y latencia antes de seleccionar',
     steps_in_order_ratio: 'Pasos en el orden correcto',
     blocked_interactions: 'Interacciones bloqueadas',
     recovery_after_alert_ms: 'Recuperación tras la alerta',
     valid_alternative_or_restock: 'Alternativa válida o reposición',
-    incompatible_supply_uses: 'Usos de insumos incompatibles',
+    incompatible_supply_uses: 'Intentos de uso con insumos incompatibles',
     time_to_resolution_ms: 'Tiempo hasta resolver el faltante',
     dose_within_tolerance: 'Dosis dentro del margen',
     route_matches: 'Vía de administración correcta',
     dose_adjustments: 'Ajustes de dosis antes de confirmar',
     kardex_fields_ratio: 'Campos del Kárdex completados',
     kardex_discrepancies: 'Discordancias con el Kárdex',
-    incomplete_close_attempts: 'Cierres con campos incompletos',
+    incomplete_close_attempts: 'Cierres incompletos y tiempo de registro',
     double_check_completed: 'Doble verificación antes de administrar',
-    error_rate_alarm_delta: 'Omisiones con alarma frente a sin alarma',
-    timer_checks: 'Consultas al temporizador',
+    error_rate_alarm_delta: 'Errores u omisiones con alarma frente a sin alarma',
+    timer_checks: 'Duración de la escena y consultas al temporizador',
+  },
+
+  metricPart: {
+    reconsultas: 'reconsultas',
+    latency_before_selection: 'latencia',
+    incomplete_close_attempts: 'cierres incompletos',
+    kardex_record_duration: 'registro',
+    scene_duration: 'escena',
+    timer_checks: 'consultas',
   },
 
   value: {
     yes: 'Sí',
     no: 'No',
-    ms: 'ms',
+    seconds: 's',
   },
 } as const;
 
@@ -154,6 +163,10 @@ export function metricLabel(name: string): string {
   return (labels.metric as Record<string, string>)[name] ?? name;
 }
 
+export function metricPartLabel(key: string): string {
+  return (labels.metricPart as Record<string, string>)[key] ?? key;
+}
+
 /**
  * One-line explanation per metric, shown on hover.
  *
@@ -167,7 +180,7 @@ export const metricDescription: Record<string, string> = {
   medication_matches:
     'El fármaco elegido coincide con el que indica la receta del caso.',
   latency_before_selection_ms:
-    'Tiempo entre abrir la prescripción y elegir el fármaco.',
+    'Veces que reabrió el panel de la orden y tiempo entre la primera apertura y elegir el fármaco.',
   steps_in_order_ratio:
     'Proporción de pasos de la preparación hechos en el orden que exige el protocolo.',
   blocked_interactions:
@@ -177,7 +190,7 @@ export const metricDescription: Record<string, string> = {
   valid_alternative_or_restock:
     'Ante un insumo faltante, eligió una alternativa aceptada o pidió reposición.',
   incompatible_supply_uses:
-    'Usos de insumos que el caso no acepta para ese procedimiento.',
+    'Intentos de usar insumos que el caso no acepta para ese procedimiento, incluidos los que la escena bloqueó.',
   time_to_resolution_ms:
     'Tiempo entre detectar que faltaba un insumo y resolverlo.',
   dose_within_tolerance:
@@ -185,19 +198,19 @@ export const metricDescription: Record<string, string> = {
   route_matches:
     'La vía de administración elegida es la que indica la receta.',
   dose_adjustments:
-    'Ajustes de dosis hechos antes de confirmar la administración. Corregir es conducta válida.',
+    'Ajustes de dosis hechos antes de confirmar la administración. Los posteriores a la confirmación no cuentan; corregir es conducta válida.',
   kardex_fields_ratio:
     'Proporción de campos del Kárdex completados sobre los que exige el caso.',
   kardex_discrepancies:
-    'Datos del Kárdex que no coinciden con lo que se administró en la escena.',
+    'Datos del Kárdex que no coinciden con lo que se administró al confirmar la administración.',
   incomplete_close_attempts:
-    'Intentos de cerrar el registro dejando campos obligatorios sin completar.',
+    'Intentos de cerrar el registro dejando campos obligatorios sin completar y tiempo invertido en el Kárdex.',
   double_check_completed:
     'La doble verificación se hizo antes de administrar, no después.',
   error_rate_alarm_delta:
-    'Diferencia entre la proporción de acciones omitidas con la alarma activa y sin ella. Cero es igual; positivo, más omisiones bajo presión.',
+    'Diferencia entre la proporción de acciones omitidas con la alarma activa y sin ella, sobre todas las acciones de la escena. Cero es igual; positivo, más omisiones bajo presión.',
   timer_checks:
-    'Veces que el participante consultó el temporizador de la escena.',
+    'Duración total de la escena y veces que el participante consultó el temporizador.',
 };
 
 export function descriptionOf(metric: string): string | undefined {

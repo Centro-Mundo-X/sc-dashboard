@@ -3,11 +3,25 @@ import type { SessionEvent } from '@sc/shared';
 /** Metric slots produced by every indicator. */
 export type MetricSlot = 'm1' | 'm2' | 'm3';
 
+/** One number inside a composite metric value. */
+export interface CompositePart {
+  /** Stable key, translated to a label in the UI. */
+  key: string;
+  value: number;
+  unit: 'count' | 'ms';
+}
+
 export type MetricValue =
   | { kind: 'boolean'; value: boolean }
   | { kind: 'number'; value: number }
   | { kind: 'ratio'; value: number; numerator: number; denominator: number }
   | { kind: 'text'; value: string }
+  /**
+   * The thesis table sometimes puts two measurements in one cell, e.g. number
+   * of re-consultations and latency. A composite keeps both in one metric slot
+   * instead of dropping one of them.
+   */
+  | { kind: 'composite'; parts: CompositePart[] }
   /** Not enough data, or a required parameter is missing. Never a silent false. */
   | { kind: 'not_evaluable'; reason: string };
 
@@ -110,6 +124,34 @@ export function notEvaluable(reason: string): MetricValue {
 export function ratio(numerator: number, denominator: number): MetricValue {
   if (denominator === 0) return notEvaluable('no applicable items');
   return { kind: 'ratio', value: numerator / denominator, numerator, denominator };
+}
+
+/**
+ * Shape written to `metric_results`, shared by ingest and recalculation.
+ * Composite values travel as JSON in `value_text`; the other kinds keep their
+ * dedicated columns.
+ */
+export interface StoredMetricValue {
+  valueType: string;
+  valueBool: boolean | null;
+  valueNumber: number | null;
+  valueText: string | null;
+  notEvaluableReason: string | null;
+}
+
+export function toStoredMetricValue(value: MetricValue): StoredMetricValue {
+  return {
+    valueType: value.kind,
+    valueBool: value.kind === 'boolean' ? value.value : null,
+    valueNumber: value.kind === 'number' || value.kind === 'ratio' ? value.value : null,
+    valueText:
+      value.kind === 'text'
+        ? value.value
+        : value.kind === 'composite'
+          ? JSON.stringify(value.parts)
+          : null,
+    notEvaluableReason: value.kind === 'not_evaluable' ? value.reason : null,
+  };
 }
 
 /** Reads a field of the case's criteria, e.g. `medication_key`. */

@@ -74,8 +74,30 @@ describe('evaluateSession', () => {
         value: true,
       });
       assert.deepEqual(metricOf(result, 'prescription_check', 'latency_before_selection_ms'), {
-        kind: 'number',
-        value: 45000,
+        kind: 'composite',
+        parts: [
+          { key: 'reconsultas', value: 0, unit: 'count' },
+          { key: 'latency_before_selection', value: 45000, unit: 'ms' },
+        ],
+      });
+    });
+
+    it('counts re-consultations and keeps the first-open latency', () => {
+      const session = fixtureSession();
+      const opened = session.events.find((event) => event.action === 'prescription_opened');
+      assert.ok(opened);
+      session.events = [
+        ...session.events,
+        { ...opened, event_id: 100, occurred_at: '2026-11-04T14:32:40.000Z' },
+        { ...opened, event_id: 101, occurred_at: '2026-11-04T14:32:55.000Z' },
+      ];
+
+      assert.deepEqual(metricOf(evaluate(session), 'prescription_check', 'latency_before_selection_ms'), {
+        kind: 'composite',
+        parts: [
+          { key: 'reconsultas', value: 2, unit: 'count' },
+          { key: 'latency_before_selection', value: 45000, unit: 'ms' },
+        ],
       });
     });
 
@@ -187,6 +209,19 @@ describe('evaluateSession', () => {
         value: 1,
       });
     });
+
+    it('counts a blocked attempt to use an incompatible supply', () => {
+      const session = fixtureSession();
+      session.events = session.events.map((event) =>
+        event.action === 'supply_used'
+          ? { ...event, value: 'needle_18g', outcome: 'omitted' as const }
+          : event,
+      );
+      assert.deepEqual(metricOf(evaluate(session), 'supply_management', 'incompatible_supply_uses'), {
+        kind: 'number',
+        value: 1,
+      });
+    });
   });
 
   describe('dose_preparation', () => {
@@ -203,6 +238,51 @@ describe('evaluateSession', () => {
       assert.deepEqual(metricOf(result, 'dose_preparation', 'dose_adjustments'), {
         kind: 'number',
         value: 0,
+      });
+    });
+
+    it('counts adjustments before confirmation and ignores those after it', () => {
+      const session = fixtureSession();
+      const administration = session.events.find(
+        (event) => event.action === 'administration_confirmed',
+      );
+      assert.ok(administration);
+      const adjustment = {
+        ...administration,
+        action: 'dose_adjusted',
+        object: null,
+        value: null,
+        outcome: 'corrected' as const,
+      };
+      session.events = [
+        ...session.events,
+        { ...adjustment, event_id: 100, occurred_at: '2026-11-04T14:35:20.000Z' },
+        { ...adjustment, event_id: 101, occurred_at: '2026-11-04T14:35:30.000Z' },
+      ];
+
+      assert.deepEqual(metricOf(evaluate(session), 'dose_preparation', 'dose_adjustments'), {
+        kind: 'number',
+        value: 1,
+      });
+    });
+
+    it('uses the dose in force at confirmation, not a later change', () => {
+      const session = fixtureSession();
+      const dose = session.events.find((event) => event.action === 'dose_set');
+      assert.ok(dose);
+      session.events = [
+        ...session.events,
+        {
+          ...dose,
+          event_id: 100,
+          occurred_at: '2026-11-04T14:35:31.000Z',
+          value: 99,
+        },
+      ];
+
+      assert.deepEqual(metricOf(evaluate(session), 'dose_preparation', 'dose_within_tolerance'), {
+        kind: 'boolean',
+        value: true,
       });
     });
 
@@ -278,8 +358,11 @@ describe('evaluateSession', () => {
       );
       const result = evaluate(session);
       assert.deepEqual(metricOf(result, 'kardex_record', 'incomplete_close_attempts'), {
-        kind: 'number',
-        value: 1,
+        kind: 'composite',
+        parts: [
+          { key: 'incomplete_close_attempts', value: 1, unit: 'count' },
+          { key: 'kardex_record_duration', value: 15000, unit: 'ms' },
+        ],
       });
       const m1 = metricOf(result, 'kardex_record', 'kardex_fields_ratio');
       assert.equal(m1.kind, 'ratio');
@@ -294,6 +377,13 @@ describe('evaluateSession', () => {
       assert.deepEqual(metricOf(result, 'time_pressure', 'double_check_completed'), {
         kind: 'boolean',
         value: true,
+      });
+      assert.deepEqual(metricOf(result, 'time_pressure', 'timer_checks'), {
+        kind: 'composite',
+        parts: [
+          { key: 'scene_duration', value: 235000, unit: 'ms' },
+          { key: 'timer_checks', value: 2, unit: 'count' },
+        ],
       });
 
       const session = fixtureSession();
@@ -317,7 +407,7 @@ describe('evaluateSession', () => {
       });
 
       // Omit the check that happens while the alarm is on. Under the alarm one
-      // of two decisions is omitted; outside it, none of one.
+      // of two decisions is omitted; outside it, none of the completed actions.
       const session = fixtureSession();
       const alarmAt = session.events.find((e) => e.action === 'alarm_active')?.occurred_at;
       assert.ok(alarmAt);
@@ -330,6 +420,28 @@ describe('evaluateSession', () => {
         kind: 'number',
         value: 0.5,
       });
+    });
+
+    it('measures omissions over every action in the scene, not only the timer', () => {
+      const session = fixtureSession();
+      const dose = session.events.find((event) => event.action === 'dose_set');
+      const alarm = session.events.find((event) => event.action === 'alarm_active');
+      assert.ok(dose);
+      assert.ok(alarm);
+      session.events = [
+        ...session.events,
+        {
+          ...dose,
+          event_id: 100,
+          occurred_at: '2026-11-04T14:35:16.000Z',
+          outcome: 'omitted' as const,
+        },
+      ];
+
+      const m2 = metricOf(evaluate(session), 'time_pressure', 'error_rate_alarm_delta');
+      assert.equal(m2.kind, 'number');
+      if (m2.kind !== 'number') return;
+      assert.ok(Math.abs(m2.value - 1 / 3) < 1e-9);
     });
   });
 

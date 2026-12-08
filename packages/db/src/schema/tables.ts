@@ -153,6 +153,7 @@ export const metricResults = sqliteTable(
     valueType: text('value_type').notNull(),
     valueBool: integer('value_bool', { mode: 'boolean' }),
     valueNumber: real('value_number'),
+    /** Text, or the JSON parts of a composite value. */
     valueText: text('value_text'),
     notEvaluableReason: text('not_evaluable_reason'),
     configVersion: integer('config_version').notNull(),

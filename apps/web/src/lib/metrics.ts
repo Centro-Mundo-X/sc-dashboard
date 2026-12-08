@@ -31,3 +31,24 @@ export const INDICATOR_ORDER = [
 export function allEvaluated(metrics: readonly MetricRow[]): boolean {
   return metrics.every((m) => m.valueType !== 'not_evaluable');
 }
+
+/** One number inside a composite metric value. */
+export interface MetricPart {
+  key: string;
+  value: number;
+  unit: 'count' | 'ms';
+}
+
+/**
+ * Composite values are stored as JSON in `value_text`. A malformed value is
+ * treated as empty instead of breaking the session page.
+ */
+export function metricParts(metric: MetricRow): MetricPart[] {
+  if (metric.valueType !== 'composite') return [];
+  try {
+    const parsed = JSON.parse(metric.valueText ?? '[]');
+    return Array.isArray(parsed) ? (parsed as MetricPart[]) : [];
+  } catch {
+    return [];
+  }
+}

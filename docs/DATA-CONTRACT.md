@@ -149,9 +149,9 @@ Acciones que existen porque una métrica las necesita:
 | `supply_missing_detected` | El participante notó que faltaba un insumo. |
 | `alternative_selected` | Eligió un insumo alternativo. Se compara con los aceptados. |
 | `restock_requested` | Pidió reposición. Siempre cuenta como salida válida. |
-| `supply_used` | Usó un insumo. Los que el caso no acepta se cuentan aparte. |
+| `supply_used` | Intentó usar un insumo. Los que el caso no acepta se cuentan aparte. Si el intento se bloquea, llega igual con `outcome` `omitted` o `cancelled`. |
 | `dose_set` | Cargó una dosis. Se compara con la prescrita. |
-| `dose_adjusted` | Corrigió la dosis antes de confirmar. Corregir es conducta válida. |
+| `dose_adjusted` | Corrigió la dosis antes de confirmar. Corregir es conducta válida; un ajuste posterior a `administration_confirmed` no entra en la métrica. |
 | `route_selected` | Eligió la vía de administración. Se compara con la prescrita. |
 | `administration_confirmed` | Confirmó la administración. Cierra la secuencia. |
 | `kardex_field_recorded` | Anotó un campo del Kárdex. El campo va en `object`. |

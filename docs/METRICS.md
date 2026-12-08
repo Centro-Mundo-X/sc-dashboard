@@ -24,9 +24,11 @@ Tres métricas, una por casilla del cuadro.
 | M1 | Si se completó la conducta esperada | `checks_completed_ratio` |
 | M2 | Si lo hecho coincide con lo esperado | `medication_matches` |
 | M3 | Tiempo, o cuántas correcciones hubo | `latency_before_selection_ms` |
+| Compuesta | Dos medidas que el cuadro pone en una misma casilla | `reconsultas` + `latency_before_selection` |
 
 El tipo depende del cuadro de origen. La implementación usa una unión discriminada para que
-cada métrica guarde lo que corresponde sin campos nulos ambiguos.
+cada métrica guarde lo que corresponde sin campos nulos ambiguos. Cuando una casilla pide dos
+medidas, la métrica es compuesta y conserva ambas, no una a costa de la otra.
 
 ## 3. No penalizar
 
@@ -73,21 +75,29 @@ propias: el motor implementa lo que la tesis definió, nada más.
 
 | Indicador | `procedure` | M1 | M2 | M3 |
 |---|---|---|---|---|
-| `prescription_check` | `prescription_check` | Comprobaciones de los «correctos» completadas / aplicables | Concordancia entre fármaco seleccionado y la prescripción del caso: sí/no | Latencia desde abrir la prescripción hasta seleccionar el fármaco |
+| `prescription_check` | `prescription_check` | Comprobaciones de los «correctos» completadas / aplicables | Concordancia entre fármaco seleccionado y la prescripción del caso: sí/no | Reconsultas al panel y latencia desde la primera apertura hasta seleccionar el fármaco (compuesta) |
 | `preparation_sequence` | `preparation_sequence` | Pasos de la secuencia ejecutados en el orden correcto / pasos previstos | Intentos de interacción fallidos o fuera de secuencia | Tiempo de recuperación tras una alerta o interrupción |
 | `supply_management` | `supply_management` | Selección de alternativa válida o activación de reposición: sí/no | Intentos de uso con insumos incompatibles o incorrectos | Tiempo desde la detección del faltante hasta la acción resolutiva |
 | `dose_preparation` | `dose_preparation` | Precisión de la dosis/volumen cargado frente a la clave del caso | Concordancia de la vía de administración: sí/no | Correcciones o ajustes antes de confirmar la administración |
-| `kardex_record` | `kardex_record` | Campos obligatorios correctamente completados / campos previstos | Discordancias entre lo administrado y lo consignado en el Kárdex | Intentos de cierre con campos incompletos |
-| `time_pressure` | `time_pressure` | Doble verificación completada antes de administrar: sí/no | Diferencia entre la tasa de omisiones con alarmas activas y sin ellas | Consultas al temporizador |
+| `kardex_record` | `kardex_record` | Campos obligatorios correctamente completados / campos previstos | Discordancias entre lo administrado y lo consignado en el Kárdex | Intentos de cierre con campos incompletos y tiempo invertido en el registro (compuesta) |
+| `time_pressure` | `time_pressure` | Doble verificación completada antes de administrar: sí/no | Diferencia entre la tasa de errores u omisiones con alarmas activas y sin ellas, sobre todas las acciones de la escena | Duración total de la escena y consultas al temporizador (compuesta) |
 
-Tres métricas del cuadro piden dos cosas en una sola casilla. El motor guarda un valor por
-casilla, así que se conserva el que no se puede leer en otro lado:
+Tres métricas del cuadro piden dos medidas en una sola casilla. Se guardan juntas como un
+valor compuesto, con una parte por medida:
 
-- **Reconsultas al panel de orden médica**: es el número de eventos `prescription_opened`,
-  visible en el timeline.
-- **Tiempo invertido en el registro del Kárdex**: está en el timeline entre el primer campo y
-  el último.
-- **Tiempo total de la escena**: ya se guarda en la sesión (`duration_ms`).
+- **1.M3**: `reconsultas` y `latency_before_selection`.
+- **5.M3**: `incomplete_close_attempts` y `kardex_record_duration`.
+- **6.M3**: `scene_duration` y `timer_checks`.
+
+Las reconsultas cuentan las aperturas del panel posteriores a la primera y anteriores a la
+selección del fármaco. La latencia se mide desde la primera apertura hasta la selección. El
+tiempo de registro va del primer al último campo del Kárdex. La duración de la escena va de
+`scene_started` a `scene_ended`.
+
+La tasa de 6.M2 se calcula sobre todas las acciones entre `scene_started` y `scene_ended`, no
+solo sobre las consultas al temporizador: una acción con `outcome: "omitted"` es una omisión.
+El contrato no tiene un `outcome` de error, así que «errores u omisiones» se lee como las
+omisiones observables.
 
 ### Nombres en el código
 
@@ -118,6 +128,13 @@ El motor lee eventos por nombre. Esta es la lista que el visor tiene que emitir.
 listas cerradas del contrato, así que el backend tiene que estar desplegado antes que la
 versión del visor que emite estos eventos. Si se invierte el orden, el backend rechaza los
 eventos y la sesión se guarda incompleta.
+
+Dos detalles del emisor que cambian el cálculo:
+
+- Un intento de usar un insumo incompatible se emite como `supply_used` aunque la escena lo
+  bloquee; el bloqueo va en `outcome` (`omitted` o `cancelled`), no en una acción distinta.
+- `dose_adjusted` solo cuenta si ocurre antes de `administration_confirmed`. Un ajuste
+  posterior a la confirmación no forma parte de la preparación que mide el cuadro.
 
 ### Datos que no son métricas
 

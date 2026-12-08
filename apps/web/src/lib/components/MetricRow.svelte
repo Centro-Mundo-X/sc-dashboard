@@ -4,8 +4,8 @@
    * The description comes from the label catalogue, so a metric cannot exist
    * without one.
    */
-  import { metricLabel, descriptionOf, labels } from '#lib/labels';
-  import type { MetricRow } from '#lib/metrics';
+  import { metricLabel, metricPartLabel, descriptionOf, labels } from '#lib/labels';
+  import { metricParts, type MetricRow } from '#lib/metrics';
 
   interface Props {
     metric: MetricRow;
@@ -15,13 +15,27 @@
 
   const description = $derived(descriptionOf(metric.metric));
 
+  function seconds(ms: number): string {
+    return `${(ms / 1000).toFixed(1)} ${labels.value.seconds}`;
+  }
+
   const display = $derived.by(() => {
     if (metric.valueType === 'not_evaluable') return '—';
     if (metric.valueType === 'boolean') return metric.valueBool ? labels.value.yes : labels.value.no;
     if (metric.valueType === 'ratio') return `${Math.round((metric.valueNumber ?? 0) * 100)}%`;
     if (metric.valueType === 'number') {
       const value = metric.valueNumber ?? 0;
-      return metric.metric.endsWith('_ms') ? `${value} ${labels.value.ms}` : String(value);
+      return metric.metric.endsWith('_ms') ? seconds(value) : String(value);
+    }
+    if (metric.valueType === 'composite') {
+      const parts = metricParts(metric);
+      if (parts.length === 0) return '—';
+      return parts
+        .map((part) => {
+          const value = part.unit === 'ms' ? seconds(part.value) : String(part.value);
+          return `${metricPartLabel(part.key)}: ${value}`;
+        })
+        .join(' · ');
     }
     return metric.valueText ?? '—';
   });

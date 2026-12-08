@@ -16,8 +16,9 @@ build/
 data/
 backups/
 
-# Source PDFs (kept locally, not distributed)
+# Source PDFs/Sheets (kept locally, not distributed)
 docs/*.pdf
+docs/*.xlsx
 
 # Environment
 .env
