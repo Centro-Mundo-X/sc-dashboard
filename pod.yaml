@@ -7,7 +7,7 @@ spec:
     - name: app
       # Demo image: it seeds a sample user and six medication sessions on first start.
       # Change the tag to move to a release image.
-      image: ghcr.io/centro-mundo-x/sc-dashboard:v0.1.0-demo-20261207
+      image: ghcr.io/centro-mundo-x/sc-dashboard:v0.1.0-demo-20261208
       env:
         - name: DATABASE_PATH
           value: "/app/data/data.sqlite"
